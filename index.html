@@ -360,13 +360,13 @@ const DEBT={edu:{n:'หนี้ กยศ.',r:.02,g:1,w:'ลงทุนใน�
 const DK=Object.keys(DEBT);
 const CLIM=[20000,100000,200000,300000,300000];
 const ITEMS={
- phone:{n:'มือถือรุ่นใหม่',c:30000,dep:.5,h:2,g:0,d:'มูลค่าลดครึ่งหนึ่งทุกรอบ'},
- bag:{n:'ของแบรนด์เนม',c:60000,dep:.3,h:2,g:0,d:'มูลค่าลด 30% ทุกรอบ'},
- car:{n:'ยานส่วนตัว',c:400000,dep:.2,up:10000,h:4,g:0,d:'มูลค่าลด 20% ทุกรอบ ค่าดูแล 10,000 C ต่อรอบ'},
- trip:{n:'ทริปเที่ยวดาวเสาร์',c:50000,h:3,x:1,d:'เป็นประสบการณ์ จ่ายแล้วหมดไป ไม่ใช่สินทรัพย์'},
- course:{n:'คอร์สพัฒนาทักษะ',c:40000,x:1,sk:1,h:0,d:'รายได้จากงานเพิ่ม 10% ถาวร (สูงสุด 3 คอร์ส)'},
- shop:{n:'แฟรนไชส์ร้านอาหารลอยฟ้า',c:200000,dep:.1,g:1,h:0,d:'รายได้ 10,000 C × เลขเต๋า ทุกรอบ มูลค่าลด 10%'},
- condo:{n:'คอนโดปล่อยเช่า',c:600000,dep:-.05,rent:40000,g:1,h:0,d:'ค่าเช่า 40,000 C ต่อรอบ มูลค่าเพิ่ม 5%'}};
+ phone:{n:'มือถือรุ่นใหม่',c:15000,dep:.5,h:2,g:0,d:'มูลค่าลดครึ่งหนึ่งทุกรอบ'},
+ bag:{n:'ของแบรนด์เนม',c:30000,dep:.3,h:2,g:0,d:'มูลค่าลด 30% ทุกรอบ'},
+ car:{n:'ยานส่วนตัว',c:250000,dep:.2,up:6000,h:4,g:0,d:'มูลค่าลด 20% ทุกรอบ ค่าดูแล 6,000 C ต่อรอบ'},
+ trip:{n:'ทริปเที่ยวดาวเสาร์',c:25000,h:3,x:1,d:'เป็นประสบการณ์ จ่ายแล้วหมดไป ไม่ใช่สินทรัพย์'},
+ course:{n:'คอร์สพัฒนาทักษะ',c:20000,x:1,sk:1,h:0,d:'รายได้จากงานเพิ่ม 10% ถาวร (สูงสุด 3 คอร์ส)'},
+ shop:{n:'แฟรนไชส์ร้านอาหารลอยฟ้า',c:120000,dep:.1,g:1,h:0,d:'รายได้ 6,000 C × เลขเต๋า ทุกรอบ มูลค่าลด 10%'},
+ condo:{n:'คอนโดปล่อยเช่า',c:350000,dep:-.05,rent:22000,g:1,h:0,d:'ค่าเช่า 22,000 C ต่อรอบ มูลค่าเพิ่ม 5%'}};
 const RUG='เงินดิจิทัลที่ซื้อไว้เกิด Rug Pull';
 const C=(ti,r,o={})=>Object.assign({ti,r},o);
 const SC=(ti,o)=>C(ti,'scam',o);
@@ -453,11 +453,14 @@ function health(p){
   {n:'หนี้สินต่อสินทรัพย์',v:r<=.3?1:r>=1?0:(1-r)/.7,t:`หนี้ ${pc(r)} ของสินทรัพย์ (ควรไม่เกิน 30%)`},
   {n:'สัดส่วนสินทรัพย์ที่ดี',v:Math.min(1,gs/.5),t:`สินทรัพย์ที่ดี ${pc(gs)} ของทั้งหมด (เป้าหมาย 50%)`}];
  return{tot:Math.round(c.reduce((s,x)=>s+x.v*25,0)),c}}
-const parts=p=>[p.cash>=150000,p.u.every(u=>u>0)&&(!adv()||p.fd.on),S.stage>=1&&debtT(p,0)===0];
+const parts=p=>[p.cash>=Math.max(p.exp||0,10000),p.u.filter(u=>u>0).length>=3&&(!adv()||p.fd.on),S.stage>=1&&debtT(p,0)===0];
 const seatOf=i=>{if(!online())return null;const u=S.ply[i].uid,s=u&&SEATS[u];return s&&s.gid===S.gid?s:null};
 const myIdx=()=>S&&S.ply?S.ply.findIndex(p=>p.uid&&p.uid===ME):-1;
 const k3=()=>S.gid+'-'+S.stage+'-'+(S.cur?S.cur.pos:'');
 const kS=()=>S.gid+'-'+S.stage;
+const rdyB=i=>{const t=seatOf(i);return !!(t&&t.ready===kS()+'b')};
+const rdyG=i=>{const t=seatOf(i);return !!(t&&t.ready===kS())};
+function afkTick(f){if(!online())return;S.ply.forEach((p,i)=>{if(f(i)){p.miss=0;if(p.out){p.out=false;L(p,'กลับมาร่วมเล่น ระบบนับอันดับให้อีกครั้ง',0)}}else{p.miss=(p.miss||0)+1;if(p.miss>=3&&!p.out){p.out=true;L(p,'ไม่ตอบติดกัน 3 ครั้ง ระบบพักการจัดอันดับ',0)}}})}
 const decOf=i=>{const s=seatOf(i);return s&&s.dec&&s.dec.k===k3()?s.dec:null};
 const effJ=i=>{const o=S.cur.ov.j[i];if(o!=null)return o;const d=decOf(i);return d?!!d.j:false};
 const effG=i=>{const o=S.cur.ov.g[i];if(o!=null)return o;const d=decOf(i);return d&&d.g?d.g:0};
@@ -500,7 +503,7 @@ const scoreCol=v=>v>=70?'var(--gr)':v>=40?'var(--yl)':'var(--rd)';
 function bsH(p){
  const row=(n,v,x)=>`<div class="bsr"><span>${n}${x?`<small>${x}</small>`:''}</span><b>${fmt(v)}</b></div>`;
  const fin=AS.map((a,k)=>p.u[k]?row(`${a.n} ${p.u[k]} หน่วย`,p.u[k]*price(k),a.div?`ปันผล ${pc(a.div)}/รอบ`:''):'').join('');
- const gi=p.it.map(x=>ITEMS[x.t].g?row(ITEMS[x.t].n,x.v,x.t==='condo'?'ค่าเช่า 40,000/รอบ':'รายได้ตามเต๋า'):'').join('');
+ const gi=p.it.map(x=>ITEMS[x.t].g?row(ITEMS[x.t].n,x.v,x.t==='condo'?'ค่าเช่า 22,000/รอบ':'รายได้ตามเต๋า'):'').join('');
  const bi=p.it.map(x=>!ITEMS[x.t].g?row(ITEMS[x.t].n,x.v,`เสื่อม ${pc(ITEMS[x.t].dep)}/รอบ`+(ITEMS[x.t].up?' · ค่าดูแล':'')):'').join('');
  const dr=g=>DK.filter(k=>DEBT[k].g===g&&p.d[k]).map(k=>row(DEBT[k].n,p.d[k],`ดอก ${pc(DEBT[k].r)}/รอบ`)).join('')||'<p class="none">ไม่มี</p>';
  const ga=goodA(p),ba=badA(p),gd=debtT(p,1),bd=debtT(p,0),ta=totA(p),td=gd+bd,mx=Math.max(ta,td,1);
@@ -603,7 +606,7 @@ const STAGE_EV=[
  CH('ข้อเสนองานใหม่','บริษัทเปิดใหม่เสนอเงินเดือนสูงกว่า 20% แต่ยังไม่มั่นคง',[RO('ย้ายงาน',.6,40000,-10000,'โอกาสก้าวหน้า แต่มีความเสี่ยง'),O('อยู่ที่เดิม',0,0,'มั่นคง')]),
  CH('เพื่อนชวนลงทุนคอนโด','เพื่อนชวนหารซื้อคอนโดปล่อยเช่า',[RO('ร่วมลงทุน 20,000',.5,30000,-20000,'อสังหาฯ ได้ทั้งค่าเช่าและความเสี่ยงไม่มีคนเช่า'),O('ไม่ร่วม',0,0,'ไม่เสี่ยง')]),
  CH('คอร์สเพิ่มทักษะ','คอร์สออนไลน์ช่วยเพิ่มทักษะงาน ราคา 8,000 C',[O('ลงเรียน',-8000,0,'รายได้จากงานเพิ่ม 10% ถาวร',{sk:1}),O('ไม่เรียน',0,0,'ประหยัดตอนนี้ แต่ทักษะเท่าเดิม')]),
- CH('ยานคันแรก','อยากมียานส่วนตัวไว้เดินทาง',[O('ผ่อนยานใหม่ ดาวน์ 80,000',-80000,4,'สะดวกแต่เป็นหนี้ไม่ดีและเสื่อมค่า',{d:{inst:320000},it:{t:'car',v:400000}}),O('ซื้อยานมือสอง',-60000,2,'ราคาถูกกว่า แต่ยังเสื่อมค่า',{it:{t:'car',v:60000}}),O('ใช้ขนส่งสาธารณะ',0,0,'ประหยัดที่สุด')]),
+ CH('ยานคันแรก','อยากมียานส่วนตัวไว้เดินทาง',[O('ผ่อนยานใหม่ ดาวน์ 20,000',-20000,3,'สะดวกแต่เป็นหนี้ผ่อน 180,000 และยานเสื่อมค่าทุกรอบ',{d:{inst:180000},it:{t:'car',v:200000}}),O('ซื้อยานมือสอง 35,000',-35000,2,'ราคาถูกกว่า แต่ยังเสื่อมค่า',{it:{t:'car',v:35000}}),O('ใช้ขนส่งสาธารณะ',0,0,'ประหยัดที่สุด')]),
  CH('งานแต่งงานเพื่อน','ได้การ์ดงานแต่งงานเพื่อนสนิท',[O('ใส่ซอง 2,000',-2000,1,'รักษามิตรภาพ'),O('ใส่ซอง 500',-500,0,'ตามกำลัง'),O('ไม่ไป',0,-1,'ประหยัด แต่เพื่อนอาจน้อยใจ')]),
  QZ('เงินสำรองฉุกเฉิน','ควรมีเงินสำรองฉุกเฉินอย่างน้อยเท่าไร',['ค่าใช้จ่าย 3–6 เดือน','ค่าใช้จ่าย 1 สัปดาห์','ไม่จำเป็นต้องมี'],0,3000,'เผื่อตกงานหรือเจ็บป่วยกะทันหัน'),
  QZ('จ่ายบัตรขั้นต่ำ','ถ้าจ่ายบัตรเครดิตแค่ขั้นต่ำทุกเดือนจะเกิดอะไร',['ดอกเบี้ยสูงสะสมเพิ่มขึ้น','ไม่มีดอกเบี้ย','ได้เครดิตดีที่สุด'],0,3000,'ยอดที่เหลือจะโดนดอกเบี้ยสูงทุกเดือน'),
@@ -719,7 +722,7 @@ function buildPools(){
   return old.concat(own,sh)})}
 
 /* ================= EVENT ENGINE v3 ================= */
-const POOLS=buildPools();window.__mp=()=>({POOLS,sampleStage,evGet,optsOf,kindOf,resolve2,defO});
+const POOLS=buildPools();window.__mp=()=>({POOLS,sampleStage,evGet,optsOf,kindOf,resolve2,defO,S,net,health,parts,price,debtT,totA,goodA,badA,finVal});
 const evGet=(s,id)=>POOLS[s].find(e=>e.id===id);
 const curEv=()=>S&&S.cur?evGet(S.stage,S.cur.id):null;
 Object.assign(TY,{choice:'o',risk:'o',quiz:'o',vote:'o',bid:'o',pool:'o',msg:'s'});
@@ -728,7 +731,7 @@ const MECH={choice:'เลือกทางที่คิดว่าดีท
 const kindOf=r=>['join','split','perjoin','gift','rug','guess','both','mutual','most','none'].includes(r)?'classic':r;
 const CAPS={classic:3,choice:3,quiz:2,msg:2,vote:1,bid:1,pool:1,risk:1};
 function sampleStage(s,usedX){
- const n=7+Math.floor(Math.random()*4),pool=shuffle(POOLS[s].filter(e=>!(e.id[0]==='x'&&usedX.includes(e.id)))),cnt={},out=[];
+ const n=(S&&S.per===1?4+Math.floor(Math.random()*2):7+Math.floor(Math.random()*4)),pool=shuffle(POOLS[s].filter(e=>!(e.id[0]==='x'&&usedX.includes(e.id)))),cnt={},out=[];
  const take=e=>{const k=kindOf(e.r);if((cnt[k]||0)>=CAPS[k])return false;cnt[k]=(cnt[k]||0)+1;out.push(e.id);return true};
  for(const need of ['msg','classic','choice'])take(pool.find(e=>kindOf(e.r)===need&&!out.includes(e.id)));
  for(const e of pool){if(out.length>=n)break;if(!out.includes(e.id))take(e)}
@@ -792,6 +795,7 @@ function evFront(ev,col,out,xx){const X=xx||out||{};
  return `<div class="card" style="--cc:${ev.r==='msg'&&!ev.legit?'#e8414f':col}"><span class="hd">${HEAD[ev.r]}</span><h3>${esc(ev.ti)}</h3>${x}</div>`}
 function drawNext(){
  if(!S.q)S.q=sampleStage(S.stage,S.xu||[]);
+ if(S.qi<S.q.length&&!S.brkd&&S.q.length>=6&&S.qi===Math.ceil(S.q.length/2)){S.brk=1;S.brkd=1}
  if(S.qi<S.q.length){S.cur={id:S.q[S.qi],pos:S.qi,ov:{j:{},g:{},t:{},o:{}},inp:null,open:false,die:null};S.done[3]=false}
  else{S.cur=null;S.done[3]=true}}
 const effO=i=>{const o=S.cur.ov.o?S.cur.ov.o[i]:null;if(o!=null)return o;const d=decOf(i);return d&&d.o!=null?d.o:null};
@@ -823,8 +827,8 @@ function calcRow(p,i,d,d2){
  const s=S.stage,r=income(p,s,d),ls=effLs(i);
  const sp=p.mar&&s>0?Math.round(r.inc*.25):0,spb=p.mar&&s>0?Math.round(r.base*.25):0;
  const div=r100(p.u[1]*price(1)*AS[1].div+p.u[3]*price(3)*AS[3].div);
- const rent=p.it.filter(x=>x.t==='condo').length*40000,shop=p.it.filter(x=>x.t==='shop').length*10000*d2;
- const jx=s>0&&p.job?JOBS[p.job].ex[s-1]:0,cost=r100(LS[ls].r*(r.base+spb)*(p.mar?1.3:1))+jx,up=p.it.filter(x=>x.t==='car').length*10000;
+ const rent=p.it.filter(x=>x.t==='condo').length*22000,shop=p.it.filter(x=>x.t==='shop').length*6000*d2;
+ const jx=s>0&&p.job?JOBS[p.job].ex[s-1]:0,cost=r100(LS[ls].r*(r.base+spb)*(p.mar?1.3:1))+jx,up=p.it.filter(x=>x.t==='car').length*6000;
  return{d,d2,dz:s>0&&!!(p.job&&JOBS[p.job].dz),work:r.inc,pen:r.pen,wtxt:r.txt,sp,div,rent,shop,cost,up,ls,h:LS[ls].h-(p.d.shark>0?2:0)}}
 
 function resolve(c,inp,die){
@@ -873,7 +877,7 @@ function doAct(p,r){
  if(r.a==='intel'){if(S.nx==null)return'ยังไม่มีบทวิเคราะห์รอบนี้';if(p.intel&&p.intel.k===kS())return'ซื้อบทวิเคราะห์รอบนี้แล้ว';if(p.cash<5000)return'เงินไม่พอ (5,000 C)';p.cash-=5000;L(p,'ซื้อบทวิเคราะห์ตลาด',-5000);p.intel={k:kS(),txt:intelTxt()};return'ได้รับบทวิเคราะห์แล้ว'}
  return''}
 function processQueues(){
- if(ROLE!=='host'||!S||S.scr!=='play'||S.m!==4||S.done[4])return;
+ if(ROLE!=='host'||!S||S.scr!=='play'||!(S.m===4&&!S.done[4]||S.m===3&&S.brk))return;
  const todo=[];S.ply.forEach((p,i)=>{const s=seatOf(i);if(s&&Array.isArray(s.q))s.q.filter(r=>r&&r.g===S.gid&&r.id>(p.qd||0)).sort((a,b)=>a.id-b.id).forEach(r=>todo.push([i,r]))});
  if(!todo.length)return;
  commit(()=>todo.forEach(([i,r])=>{const p=S.ply[i];p.qd=r.id;p.msg=doAct(p,r)}))}
@@ -911,7 +915,7 @@ function msBar(){return `<div class="ms">${MS.slice(1).map((m,i)=>`<span class="
 const doneH=t=>`<div class="done">เสร็จแล้ว · ${t}</div>`;
 const stH=(ok,txt)=>online()?` <span class="st ${ok?'ok':''}">${txt||(ok?'ส่งแล้ว':'ยังไม่ตอบ')}</span>`:'';
 const countH=(n,t,w)=>online()?`<p class="lead">${w||'นักเรียนส่งคำตอบแล้ว'} <b>${n}/${t}</b> คน · คนที่ไม่ตอบจะใช้ค่าเริ่มต้น</p>`:'';
-const chipsH=f=>`<div class="chips">${S.ply.map((p,i)=>`<span class="${f(i)?'on':''}">${avOf(p)}${esc(p.n)}</span>`).join('')}</div>`;
+const chipsH=f=>`<div class="chips">${S.ply.map((p,i)=>`<span class="${f(i)?'on':''}" style="${p.out?'opacity:.5':''}">${avOf(p)}${esc(p.n)}${p.out?' 💤':p.miss?' ·'.repeat(p.miss):''}</span>`).join('')}</div>${S.ply.some(p=>p.out)?'<p class="lead" style="font-size:13px">💤 = ไม่ตอบติดกัน 3 ครั้ง ระบบพักการจัดอันดับ จะกลับมาเองเมื่อตอบอีกครั้ง</p>':''}`;
 function navH(){
  const ok=S.m===0||S.done[S.m]||(S.m===2&&S.stage===0);
  let b;
@@ -958,7 +962,8 @@ function mgHost(){const g=S.mg,P=S.ply,loc=ROLE==='local';let h=`<p class="lead"
  else if(g.k==='guess')h+=`<div class="inp">${P.map((p,i)=>`<div class="r"><b>${esc(p.n)}</b><input type="text" inputmode="numeric" data-c="mgv" data-i="${i}" value="${mgAns(i)!=null?mgAns(i):''}" style="width:140px"></div>`).join('')}</div>`;
  else if(g.k==='wait')h+=`<div class="inp">${P.map((p,i)=>`<div class="r"><b>${esc(p.n)}</b><span class="gs">${[0,1,2].map(k=>`<button style="width:auto;padding:0 12px" class="${mgAns(i)===k?'on':''}" data-a="mgset" data-i="${i}" data-v="${k}">${['รับเลย','รอ','ลงทุน'][k]}</button>`).join('')}</span></div>`).join('')}</div>`;
  if(g.k==='tap'&&g.ph==='ready')return h+`<p class="lead">กดเริ่มแล้วมือถือนักเรียนจะนับถอยหลัง 3 วินาที แล้วเล่น 10 วินาที</p><button class="btn big y" data-a="mgstart">เริ่ม!</button>`;
- return h+`<button class="btn big y" data-a="mgres">${g.k==='tap'?'สรุปผล (รอให้ทุกคนเล่นจบก่อน)':'เปิดผล'}</button>`}
+ if(g.k==='tap'){const fin=P.filter((_,i)=>{const s=seatOf(i);return s&&s.mg&&s.mg.id===g.id&&s.mg.f}).length;return h+`<p class="lead">ส่งผลครบแล้ว <b>${fin}/${P.length}</b> คน · รอให้ครบก่อนกดสรุปผล (เล่นจบประมาณ 13 วินาทีหลังกดเริ่ม)</p>${chipsH(i=>{const s=seatOf(i);return s&&s.mg&&s.mg.id===g.id&&s.mg.f})}<button class="btn big y" data-a="mgres">สรุปผล</button>`}
+ return h+`<button class="btn big y" data-a="mgres">เปิดผล</button>`}
 function mgStu(p,i){const g=S.mg,title=`<h2 class="mt" style="font-size:24px">มินิเกม: ${MGN[g.k]}</h2>`,v=MY&&MY.mg&&MY.mg.id===g.id?MY.mg.v:null;
  if(g.ph==='res'){const x=g.out.find(o=>o.i===i);return title+`<p style="font-size:24px;margin:6px 0" class="${x&&x.a?'pos':''}">${x&&x.a?sg(x.a):'–'}</p><p class="lead">${x?esc(x.t):''}</p>${g.k==='guess'?`<p class="note">คำตอบที่ถูก: <b>${fmt(g.ans)}</b></p>`:''}${waitH('รอครูกลับสู่ภารกิจ')}`}
  let h=title+`<p class="lead">${MGD[g.k]}</p>`;
@@ -970,7 +975,7 @@ function mgStu(p,i){const g=S.mg,title=`<h2 class="mt" style="font-size:24px">�
  return h+`<div class="tapz"><div class="tapi"><span id="mgt">เตรียมตัว…</span><span>เหรียญ <b id="mgc">${MGT.c}</b></span></div><button class="tapc" data-a="mgtap" aria-label="แตะเหรียญ">C</button></div>`}
 function mgTick(){const go=()=>{if(!MGT||MGT.sent)return;const t=Date.now()-MGT.t0,e=document.getElementById('mgt');
  if(e)e.textContent=t<3000?'เริ่มใน '+Math.ceil((3000-t)/1000):t<13000?'เหลือ '+Math.ceil((13000-t)/1000)+' วินาที':'หมดเวลา!';
- if(t>=13000){MGT.sent=true;putSeat({mg:{id:MGT.id,v:MGT.c}});render();return}setTimeout(go,200)};go()}
+ if(t>=13000){MGT.sent=true;const fin={mg:{id:MGT.id,v:MGT.c,f:1}};putSeat(fin);setTimeout(()=>putSeat(fin),1500);setTimeout(()=>putSeat(fin),4000);render();return}setTimeout(go,200)};go()}
 const eduInst=(p,s)=>s>=2&&p.d.edu>0?Math.min(p.d.edu,r100(Math.ceil(p.d.edu/(5-s)))):0;
 function trTable(){return `<div class="scroll"><table><thead><tr><th>สายการเรียน</th><th class="n">หนี้ กยศ. ตอนจบ</th><th>อาชีพที่เลือกได้</th></tr></thead><tbody>${Object.values(TR).map(t=>`<tr><td><b>${t.n}</b><br><small style="color:var(--mut)">${t.y}</small></td><td class="n">${t.d[S&&adv()?1:0]?fmt(t.d[S&&adv()?1:0]):'ไม่มี'}</td><td>${t.jobs.map(k=>JOBS[k].n).join(', ')}</td></tr>`).join('')}</tbody></table></div>`}
 function jobCmpH(s,keys){keys=keys||Object.keys(JOBS);return `<div class="scroll"><table><thead><tr><th>อาชีพ</th><th class="n">รายได้ช่วงเริ่มทำงาน</th><th class="n">รายจ่ายอาชีพ</th><th class="n">รายได้ช่วงพร้อมเกษียณ</th></tr></thead><tbody>${keys.map(k=>`<tr><td><b>${JOBS[k].n}</b></td><td class="n pos">${rngT(incRange(k,s))}</td><td class="n neg">${fmt(JOBS[k].ex[s-1])}</td><td class="n">${rngT(incRange(k,4))}</td></tr>`).join('')}</tbody></table></div>`}
@@ -1013,6 +1018,7 @@ function m2(){
  if(online())return h+chipsH(i=>P[i].job==='off'||sent(i))+`<button class="btn big" data-a="m2apply">บันทึกการซื้อประกัน</button>`;
  return h+`<div class="inp">${P.map((p,i)=>{if(p.job==='off')return `<div class="r"><b>${esc(p.n)}</b> มีประกันติดตัว</div>`;const e=effIns(i);return `<div class="r"><b>${esc(p.n)}</b><label class="chip"><input type="checkbox" data-c="ins" data-i="${i}" data-v="h" ${e.h?'checked':''}> สุขภาพ ${fmt(INS.h[s])}</label><label class="chip"><input type="checkbox" data-c="ins" data-i="${i}" data-v="a" ${e.a?'checked':''}> อุบัติเหตุ ${fmt(INS.a[s])}</label>${stH(sent(i))}</div>`}).join('')}</div><button class="btn big" data-a="m2apply">บันทึกการซื้อประกัน</button>`}
 function m3(){
+ if(S.brk){const n=S.ply.filter((_,i)=>rdyB(i)).length;return `<h3>พักครึ่งทาง: ตลาดเปิดให้จัดการเงิน</h3><p class="lead">ผ่านไป ${S.qi} จาก ${S.q.length} เหตุการณ์แล้ว นักเรียนซื้อขายสินทรัพย์ ซื้อของ หรือจ่ายหนี้ได้จากมือถือ (ราคาเท่ากับตอนนี้) แล้วค่อยเล่นเหตุการณ์ที่เหลือ</p><p class="lead">พร้อมไปต่อแล้ว <b>${n}/${S.ply.length}</b> คน</p>${chipsH(rdyB)}<button class="btn big y" data-a="brkend">ปิดตลาด ไปเหตุการณ์ถัดไป</button>`}
  const s=S.stage,P=S.ply,col=ST[s].c,tot=(S.q||[]).length,c=S.cur,loc=ROLE==='local';
  let h=`<p class="lead">ระบบสุ่มเหตุการณ์ให้ช่วงวัยนี้ ${tot} เรื่อง · ทำไปแล้ว ${S.qi} เรื่อง</p>`;
  if(!c)return h+(S.done[3]?doneH(`ครบ ${tot} เหตุการณ์แล้ว`):`<button class="btn big" data-a="draw">เหตุการณ์ถัดไป</button>`);
@@ -1084,18 +1090,21 @@ function hostPlay(){
 
 /* ================= results ================= */
 function ranking(){
- const P=S.ply.map((p,i)=>({p,i,pt:parts(p),nw:net(p),hs:health(p).tot,hap:p.hap}));
- const mn=Math.max(1,...P.map(x=>x.nw)),mh=Math.max(1,...P.map(x=>x.hap));
- P.forEach(x=>{x.ws=Math.round(Math.max(0,x.nw)/mn*100);x.hp=Math.round(Math.max(0,x.hap)/mh*100);x.bonus=x.pt.filter(Boolean).length*5;x.sc=Math.round((x.hs+x.ws+x.hp)/3)+x.bonus});
+ const P=S.ply.map((p,i)=>({p,i,pt:parts(p),nw:net(p),hs:health(p).tot,hap:p.hap,he:hapEff(p)}));const P2=P.filter(x=>!x.p.out);if(P2.length&&P2.length<P.length){P.length=0;P.push(...P2)}
+ const mx=Math.max(...P.map(x=>x.nw)),mn=Math.min(...P.map(x=>x.nw)),mh=Math.max(1,...P.map(x=>x.he));
+ P.forEach(x=>{x.ws=mx>mn?Math.round((x.nw-mn)/(mx-mn)*100):100;x.hp=Math.round(Math.max(0,x.he)/mh*100);x.bonus=x.pt.filter(Boolean).length*5;x.sc=Math.round((x.hs+x.ws+x.hp)/3)+x.bonus});
  return P.sort((a,b)=>b.sc-a.sc)}
+const hapEff=p=>{const bd=debtT(p,0),ta=Math.max(1,totA(p));return bd?Math.round(p.hap*Math.max(.5,1-bd/ta/2)):p.hap};
+const outs=()=>S.ply.map((p,i)=>({p,i})).filter(x=>x.p.out);
 function endV(){
  const P=ranking(),w=P[0],mi=myIdx(),me=P.find(x=>x.i===mi);
  const pod=[P[1],P[0],P[2]].map((x,k)=>x?`<div class="p${[2,1,3][k]}">${avOf(x.p,'b')}<b>${esc(x.p.n)}</b><span>${[2,1,3][k]}</span>${x.sc} คะแนน</div>`:'<div></div>').join('');
  const best=(f,lab,unit)=>{const x=P.slice().sort((a,b)=>f(b)-f(a))[0];return x?`<div><h4>${lab}</h4><span style="display:flex;align-items:center;gap:6px">${avOf(x.p)}<b>${esc(x.p.n)}</b></span><small style="color:var(--mut)">${unit(f(x))}</small></div>`:''};
- let h=`<div class="panel win"><p style="color:var(--mut);margin:0">ผู้ชนะวัดจาก 3 ด้าน: สุขภาพการเงิน · ความมั่งคั่ง · ความสุข</p><h2>${esc(w.p.n)} ไปถึงดาว Money Planet!</h2><div class="podium">${pod}</div>${me?`<p>คุณได้อันดับที่ <b style="font-size:28px;color:var(--yl)">${P.indexOf(me)+1}</b> จาก ${P.length} · คะแนน ${me.sc}</p>`:''}</div>`;
+ let h=`<div class="panel win"><p style="color:var(--mut);margin:0">ผู้ชนะวัดจาก 3 ด้าน: สุขภาพการเงิน · ความมั่งคั่ง · ความสุข</p><h2>${esc(w.p.n)} ไปถึงดาว Money Planet!</h2><div class="podium">${pod}</div>${mi!=null&&S.ply[mi]&&S.ply[mi].out?'<p>คุณไม่ได้จัดอันดับ เพราะไม่ตอบติดกันหลายครั้ง</p>':''}${me?`<p>คุณได้อันดับที่ <b style="font-size:28px;color:var(--yl)">${P.indexOf(me)+1}</b> จาก ${P.length} · คะแนน ${me.sc}</p>`:''}</div>`;
+ if(outs().length)h+=`<div class="panel" style="margin-top:18px"><h3>ไม่ได้จัดอันดับ 💤</h3><p class="lead">ไม่ตอบติดกันตั้งแต่ 3 ครั้งขึ้นไป</p><div class="chips">${outs().map(x=>`<span>${avOf(x.p)}${esc(x.p.n)}${ROLE==='host'?` <button class="btn g s" data-a="unafk" data-i="${x.i}">นับรวมอันดับ</button>`:''}</span>`).join('')}</div></div>`;
  h+=`<div class="panel" style="margin-top:18px"><h3>รางวัลพิเศษ</h3><div class="awards">${best(x=>x.hs,'สุขภาพการเงินดีที่สุด',v=>v+' / 100')}${best(x=>x.nw,'มั่งคั่งที่สุด',v=>fmt(v))}${best(x=>x.hap,'มีความสุขที่สุด',v=>'ความสุข '+v)}<div><h4>ไม่มีหนี้ไม่ดีเลย</h4><b style="font-size:28px">${P.filter(x=>debtT(x.p,0)===0).length}</b> คน</div></div></div>`;
- h+=`<div class="panel" style="margin-top:18px"><div class="scroll"><table class="stack"><thead><tr><th>อันดับ</th><th>ผู้เล่น</th><th class="n">สุขภาพการเงิน</th><th class="n">ความมั่งคั่งสุทธิ</th><th class="n">ความสุข</th><th>ชิ้นส่วนยาน (+5 ต่อชิ้น)</th><th class="n">คะแนนรวม</th></tr></thead><tbody>${P.map((x,r)=>`<tr style="${x.i===mi?'background:#ffd23f22':''}"><td>${r+1}</td><td><b style="display:flex;align-items:center;gap:6px">${avOf(x.p)}${esc(x.p.n)}</b><small style="color:var(--mut)">${jn(x.p)}</small></td><td class="n"><b style="color:${scoreCol(x.hs)}">${x.hs}</b></td><td class="n ${x.nw<0?'neg':''}">${fmt(x.nw)}<br><small style="color:var(--mut)">${x.ws} คะแนน</small></td><td class="n">${x.hap}<br><small style="color:var(--mut)">${x.hp} คะแนน</small></td><td>${partsH(x.pt)}</td><td class="n"><b style="font-size:20px">${x.sc}</b></td></tr>`).join('')}</tbody></table></div>
- <p class="lead" style="margin-top:14px">คะแนนรวม = ค่าเฉลี่ยของ สุขภาพการเงิน (0–100) + ความมั่งคั่ง (เทียบกับคนที่รวยที่สุดในห้อง) + ความสุข (เทียบกับคนที่สุขที่สุด) แล้วบวกชิ้นส่วนยานชิ้นละ 5 · ห้องโดยสาร = เงินออม ≥ 150,000 C · ห้องเก็บเสบียง = ถือสินทรัพย์ทางการเงินครบ 4 แบบ${adv()?' และฝากประจำ':''} · ห้องเชื้อเพลิง = ไม่มีหนี้ไม่ดี</p>
+ h+=`<div class="panel" style="margin-top:18px"><div class="scroll"><table class="stack"><thead><tr><th>อันดับ</th><th>ผู้เล่น</th><th class="n">สุขภาพการเงิน</th><th class="n">ความมั่งคั่งสุทธิ</th><th class="n">ความสุข</th><th>ชิ้นส่วนยาน (+5 ต่อชิ้น)</th><th class="n">คะแนนรวม</th></tr></thead><tbody>${P.map((x,r)=>`<tr style="${x.i===mi?'background:#ffd23f22':''}"><td>${r+1}</td><td><b style="display:flex;align-items:center;gap:6px">${avOf(x.p)}${esc(x.p.n)}</b><small style="color:var(--mut)">${jn(x.p)}</small></td><td class="n"><b style="color:${scoreCol(x.hs)}">${x.hs}</b></td><td class="n ${x.nw<0?'neg':''}">${fmt(x.nw)}<br><small style="color:var(--mut)">${x.ws} คะแนน</small></td><td class="n">${x.he<x.hap?`${x.hap} → ${x.he}<br><small style="color:#ff8a95">เครียดจากหนี้ไม่ดี</small><br>`:x.hap+'<br>'}<small style="color:var(--mut)">${x.hp} คะแนน</small></td><td>${partsH(x.pt)}</td><td class="n"><b style="font-size:20px">${x.sc}</b></td></tr>`).join('')}</tbody></table></div>
+ <p class="lead" style="margin-top:14px">คะแนนรวม = ค่าเฉลี่ยของ สุขภาพการเงิน (0–100) + ความมั่งคั่ง (เทียบระหว่างคนจนสุดถึงรวยสุดในห้อง) + ความสุข (เทียบกับคนที่สุขที่สุด ถ้ามีหนี้ไม่ดีมาก ความสุขลดลงสูงสุดครึ่งหนึ่งเพราะเครียด) แล้วบวกชิ้นส่วนยานชิ้นละ 5 · ห้องโดยสาร = เงินสำรองฉุกเฉิน ≥ 1 เท่าของค่าใช้จ่ายต่อรอบ · ห้องเก็บเสบียง = ถือสินทรัพย์ทางการเงินอย่างน้อย 3 แบบ${adv()?' และฝากประจำ':''} · ห้องเชื้อเพลิง = ไม่มีหนี้ไม่ดี</p>
  ${isHost()?`<div class="foot"><button class="btn g" data-a="logall">ดูงบดุลรายคน</button><button class="btn y big" data-a="again">เล่นอีกครั้ง (ผู้เล่นเดิม)</button><button class="btn" data-a="${online()?'newroom':'home'}">${online()?'เปิดห้องใหม่':'หน้าแรก'}</button></div>`:''}</div>`;
  if(me)h+=`<div class="panel" style="margin-top:18px"><h3>งบดุลสุดท้ายของคุณ</h3>${bsH(me.p)}</div>`;
  if(isHost())h+=`<div style="margin-top:18px">${classH(true)}</div>`;
@@ -1111,7 +1120,7 @@ function localSetup(){
  <div class="panel setup"><h2 style="font-size:24px">ตั้งค่าเกม (จอเดียว)</h2>${modesH('beg')}
  <label>จำนวนผู้เล่น <select id="cnt">${[2,3,4,5,6,7,8].map(n=>`<option ${n===cnt?'selected':''}>${n}</option>`).join('')}</select></label>
  <div>${[...Array(cnt)].map((_,i)=>`<div class="prow"><b>${i+1}</b><input type="text" id="pn${i}" value="${esc((window._pn&&window._pn[i])||'ทีม'+def[i])}" aria-label="ชื่อผู้เล่น ${i+1}"></div>`).join('')}</div>
- <p class="lead" style="margin:0">ระบบสุ่มเหตุการณ์ให้เอง 7–10 เรื่องต่อช่วงวัย จากคลังช่วงวัยละกว่า 60 เรื่อง</p><input type="hidden" id="per" value="3">
+ <p class="lead" style="margin:0">ระบบสุ่มเหตุการณ์ให้เองจากคลังช่วงวัยละกว่า 60 เรื่อง</p><label>ความยาวเกม <select id="per"><option value="3">ปกติ 7–10 เหตุการณ์ต่อช่วงวัย (ประมาณ 2 คาบ)</option><option value="1">สั้น 4–5 เหตุการณ์ต่อช่วงวัย (ประมาณ 1 คาบ)</option></select></label>
  <button class="btn y big" data-a="start">เริ่มเกม</button></div></section>${jobsH()}<details><summary>กติกาฉบับย่อ</summary>${rulesH()}</details>`}
 const lobbySeats=()=>Object.entries(SEATS).filter(([id,s])=>s&&s.gid===S.gid&&s.n).sort((a,b)=>(a[1].t||0)-(b[1].t||0));
 function hostLobby(){
@@ -1119,7 +1128,7 @@ function hostLobby(){
  const ss=lobbySeats();
  return `<section class="hero" style="align-items:start"><div>${heroTxt}<div style="margin-top:14px">${qrPanel()}</div></div>
  <div class="panel setup"><h2 style="font-size:24px">ห้องรอ <span class="live">เข้าแล้ว ${ss.length} คน</span></h2>${modesH(S.mode)}
- <p class="lead" style="margin:0">ระบบสุ่มเหตุการณ์ให้เอง 7–10 เรื่องต่อช่วงวัย จากคลังช่วงวัยละกว่า 60 เรื่อง</p>
+ <p class="lead" style="margin:0">ระบบสุ่มเหตุการณ์ให้เองจากคลังช่วงวัยละกว่า 60 เรื่อง</p><label>ความยาวเกม <select data-c="per"><option value="3" ${S.per!==1?'selected':''}>ปกติ 7–10 เหตุการณ์ต่อช่วงวัย (ประมาณ 2 คาบ)</option><option value="1" ${S.per===1?'selected':''}>สั้น 4–5 เหตุการณ์ต่อช่วงวัย (ประมาณ 1 คาบ)</option></select></label>
  <div class="seats">${ss.map(([id,s])=>`<div><span style="display:flex;gap:6px;align-items:center">${avOf(s)}<span><b>${esc(s.n)}</b></span></span><button class="btn g s" data-a="kick" data-v="${esc(id)}" aria-label="เอา ${esc(s.n)} ออก">ออก</button></div>`).join('')||'<p class="lead">ยังไม่มีนักเรียนเข้าห้อง</p>'}</div>
  <button class="btn y big" data-a="hstart" ${ss.length>=2?'':'disabled'}>เริ่มเกม (${ss.length} คน)</button>${ss.length<2?'<p class="lead">ต้องมีผู้เล่นอย่างน้อย 2 คน</p>':''}</div></section><details><summary>กติกาฉบับย่อ</summary>${rulesH()}</details>`}
 
@@ -1136,8 +1145,9 @@ function studentLobby(){
  `<h2 style="font-size:24px;margin-top:10px">เข้าร่วมเกม</h2><div class="inp"><label>ชื่อเล่น<br><input type="text" id="jn" maxlength="24" style="width:100%" value="${esc(MY&&MY.n||'')}"></label><p style="margin:4px 0 0">ตัวละคร</p><div class="avs">${AVC.map((c,k)=>`<button class="${k===(MY&&MY.av!=null?MY.av:window._av||0)?'on':''}" data-a="pickav" data-v="${k}" aria-label="ตัวละครที่ ${k+1}">${alien(c,'b')}</button>`).join('')}</div></div><button class="btn y big" data-a="join" style="width:100%">เข้าห้อง</button>`}</div>${jobsH()}</section>`}
 function myTask(p,i){
  const s=S.stage,col=ST[s].c,P=S.ply;
- const title=`<h2 class="mt" style="font-size:24px">${S.m?`ภารกิจที่ ${S.m}: ${MS[S.m]}`:ST[s].n} ${tmrH()}</h2>`;
+ let title=`<h2 class="mt" style="font-size:24px">${S.m?`ภารกิจที่ ${S.m}: ${MS[S.m]}`:ST[s].n} ${tmrH()}</h2>`;
  if(S.mg)return mgStu(p,i);
+ if(p.out&&online())title=title+`<div class="done" style="background:#ffd23f22">💤 ระบบพักการจัดอันดับเพราะไม่ตอบติดกัน 3 ครั้ง ตอบครั้งถัดไปเพื่อกลับเข้าแข่ง</div>`;
  if(S.m===0){
   if(s===0){const v=MY&&MY.tr&&MY.tr.g===S.gid?MY.tr.v:null;
    if(S.trOk)return title+`<div class="done">ครูบันทึกแล้ว: ${TR[p.tr].n}</div><p class="lead">หนี้ กยศ. ที่จะเกิดตอนเรียนจบ ${trDebt(p.tr)?fmt(trDebt(p.tr)):'ไม่มี'} · อาชีพที่เลือกได้: ${TR[p.tr].jobs.map(k=>JOBS[k].n).join(', ')}</p>`+waitH('รอครูเริ่มภารกิจ');
@@ -1159,11 +1169,13 @@ function myTask(p,i){
   if(S.done[2])return title+`<div class="done">ประกันรอบนี้: ${[p.ins.h&&'สุขภาพ',p.ins.a&&'อุบัติเหตุ'].filter(Boolean).join(' + ')||'ไม่ซื้อ'}</div>`;
   const c=MY&&MY.ins&&MY.ins.k===kS()?MY.ins:{h:false,a:false};
   return title+`<p class="lead">เลือกประกัน คุ้มครองเฉพาะช่วงวัยนี้ · เงินออม ${fmt(p.cash)}</p><div class="inp"><label class="r chip"><input type="checkbox" data-c="sins" data-v="h" ${c.h?'checked':''}> ประกันสุขภาพ ${fmt(INS.h[s])}</label><label class="r chip"><input type="checkbox" data-c="sins" data-v="a" ${c.a?'checked':''}> ประกันอุบัติเหตุ ${fmt(INS.a[s])}</label></div><button class="btn y" data-a="sinsok" style="width:100%">ส่งคำตอบ</button>${MY&&MY.ins&&MY.ins.k===kS()?'<div class="done">ส่งแล้ว เปลี่ยนได้จนกว่าครูจะบันทึก</div>':''}`}
+ if(S.m===3&&S.brk){const pend=MY&&Array.isArray(MY.q)&&MY.q.some(r=>r.g===S.gid&&r.id>(p.qd||0)),rd=MY&&MY.ready===kS()+'b';
+  return title+`<div class="done" style="background:#3fd68a22">พักครึ่งทาง: ตลาดเปิด จัดการเงินได้เลย</div>`+tradeH(p,'s')+(pend?waitH('กำลังส่งรายการ…'):'')+`<button class="btn ${rd?'g':'y'} big" data-a="sbready" style="width:100%;margin-top:8px">${rd?'พร้อมแล้ว · กดเพื่อยกเลิก':'จัดการเสร็จ พร้อมไปต่อ'}</button>`}
  if(S.m===3){
   const c=S.cur,ev=curEv();
   if(c&&!c.open&&ev){const ty=TY[ev.r],o=optsOf(ev),d=MY&&MY.dec&&MY.dec.k===k3()?MY.dec:null;
    let h=title+`<p class="lead" style="margin:0 0 8px">เหตุการณ์ที่ ${S.qi+1}/${(S.q||[]).length}</p><div class="cardrow"><div>${o?evQ(ev,col):backH(s,c.pos,ty,150)}</div><div><p class="lead">${o?MECH[ev.r]:HOW[ty]}</p>`;
-   if(o)h+=`<div class="inp">${o.map((t,k)=>{const no=ev.r==='bid'&&ev.lv[k]>p.cash||ev.r==='pool'&&k===0&&ev.c>p.cash;return `<button class="btn ${d&&d.o===k?'y':'g'}" style="text-align:start" data-a="sdec" data-v="o${k}" ${no?'disabled':''}>${esc(t)}${no?' (เงินไม่พอ)':''}</button>`}).join('')}</div>`;
+   if(o)h+=`<div class="inp">${o.map((t,k)=>{const no=ev.r==='bid'&&ev.lv[k]>p.cash||ev.r==='pool'&&k===0&&ev.c>p.cash,oc=ev.r==='choice'&&ev.o[k]&&ev.o[k].a<0?-ev.o[k].a:0,cc=oc>Math.max(0,p.cash);return `<button class="btn ${d&&d.o===k?'y':'g'}" style="text-align:start" data-a="sdec" data-v="o${k}" ${no?'disabled':''}>${esc(t)}${no?' (เงินไม่พอ)':''}${cc?`<br><small style="color:#ff8a95">เงินออมไม่พอ ต้องรูดบัตร ${fmt(oc-Math.max(0,p.cash))} (หนี้ไม่ดี ดอกสูง)</small>`:''}</button>`}).join('')}</div>`;
    else if(ty==='g')h+=`<div class="big2"><button class="btn ${d&&d.j===true?'y':'g'}" data-a="sdec" data-v="j1">เข้าร่วม</button><button class="btn ${d&&d.j===false?'y':'g'}" data-a="sdec" data-v="j0">ไม่เข้าร่วม</button></div>`;
    else if(ty==='d')h+=`<div class="gs" style="gap:10px">${[1,2,3,4,5,6].map(v=>`<button style="width:52px;height:52px;font-size:20px" class="${d&&d.g===v?'on':''}" data-a="sdec" data-v="g${v}" aria-label="ทาย ${v}">${v}</button>`).join('')}</div>`;
    else if(ty==='p')h+=`<div class="inp">${P.map((q,j)=>j===i?'':`<button class="btn ${d&&d.t===j?'y':'g'}" data-a="sdec" data-v="t${j}">ชี้ ${esc(q.n)}</button>`).join('')}</div>`;
@@ -1187,14 +1199,14 @@ function studentPlay(){
  const i=myIdx();
  if(i<0)return `<section class="sgrid"><div class="panel"><p class="note">เกมนี้เริ่มไปแล้วโดยไม่มีชื่อคุณ รอครูเปิดห้องใหม่</p></div>${priceBoard()}</section>`;
  const p=S.ply[i],hs=health(p).tot;
- return `<section class="sgrid"><div class="panel"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><h2 style="font-size:26px">${esc(p.n)}</h2><span style="color:var(--mut)">${jn(p)}${p.mar?' · แต่งงาน':''}</span></div>${(()=>{const L=ranking(),r=L.findIndex(x=>x.i===i);return `<div class="myrank">${avOf(p,'b')}<div>อันดับตอนนี้<b>${r+1}<small> / ${L.length}</small></b></div><div>คะแนนรวม<b>${L[r].sc}</b></div></div>`})()}
+ return `<section class="sgrid"><div class="panel"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><h2 style="font-size:26px">${esc(p.n)}</h2><span style="color:var(--mut)">${jn(p)}${p.mar?' · แต่งงาน':''}</span></div>${(()=>{const L=ranking(),r=L.findIndex(x=>x.i===i);if(r<0)return `<div class="myrank">${avOf(p,'b')}<div>อันดับตอนนี้<b>💤</b></div><div>พักการจัดอันดับ<b style="font-size:14px">ตอบเพื่อกลับเข้าแข่ง</b></div></div>`;return `<div class="myrank">${avOf(p,'b')}<div>อันดับตอนนี้<b>${r+1}<small> / ${L.length}</small></b></div><div>คะแนนรวม<b>${L[r].sc}</b></div></div>`})()}
  <div class="me"><div>เงินออม<b>${fmt(p.cash)}</b></div><div>ความมั่งคั่งสุทธิ<b class="${net(p)<0?'neg':''}">${fmt(net(p))}</b></div><div>สุขภาพการเงิน<b style="color:${scoreCol(hs)}">${hs}/100</b></div><div>ความสุข<b>${p.hap}</b></div></div>${partsH(parts(p))}</div>
  <div class="panel task">${myTask(p,i)}</div>
  <details class="panel bsd" open><summary>งบดุลของฉัน · สินทรัพย์และหนี้ ดี / ไม่ดี</summary>${bsH(p)}</details>
  ${priceBoard()}
  <div class="panel"><h3 style="font-size:18px">สมุดบัญชี (ล่าสุด)</h3>${logTable(p)}</div></section>`}
 
-function rulesH(){return `<div class="rules"><h4>เป้าหมาย</h4><p>ผู้ชนะวัดจาก 3 ด้าน: <b>สุขภาพการเงิน</b> (0–100) · <b>ความมั่งคั่งสุทธิ</b> · <b>ความสุข</b> และได้โบนัสจากชิ้นส่วนยานอวกาศ 3 ชิ้น: ห้องโดยสาร (เงินออม ≥ 150,000 C) · ห้องเก็บเสบียง (ถือทอง หุ้น เงินดิจิทัล กองทุนครบ) · ห้องเชื้อเพลิง (ไม่มีหนี้ไม่ดี)</p>
+function rulesH(){return `<div class="rules"><h4>เป้าหมาย</h4><p>ผู้ชนะวัดจาก 3 ด้าน: <b>สุขภาพการเงิน</b> (0–100) · <b>ความมั่งคั่งสุทธิ</b> · <b>ความสุข</b> (หนี้ไม่ดีมากทำให้เครียด ความสุขลดลง) และได้โบนัสจากชิ้นส่วนยานอวกาศ 3 ชิ้น: ห้องโดยสาร (เงินสำรองฉุกเฉิน ≥ 1 เท่าของค่าใช้จ่ายต่อรอบ) · ห้องเก็บเสบียง (ถือสินทรัพย์ทางการเงินอย่างน้อย 3 แบบ) · ห้องเชื้อเพลิง (ไม่มีหนี้ไม่ดี)</p>
 <h4>สินทรัพย์ที่ดี vs ไม่ดี</h4><ul><li><b>สินทรัพย์ที่ดี</b> สร้างรายได้หรือมูลค่าเพิ่ม: หุ้น (ปันผล 4%) กองทุน (3%) ทอง เงินดิจิทัล ฝากประจำ คอนโดปล่อยเช่า ร้านแฟรนไชส์</li><li><b>สินทรัพย์ที่ไม่ดี</b> เสื่อมค่าและมีค่าใช้จ่าย: มือถือใหม่ ของแบรนด์เนม ยานส่วนตัว แต่ให้ความสุข</li><li><b>ค่าใช้จ่าย</b> จ่ายแล้วหมดไป: ทริปเที่ยว (ได้ความสุข) คอร์สพัฒนาทักษะ (รายได้เพิ่ม 10% ถาวร)</li></ul>
 <h4>หนี้ดี vs ไม่ดี</h4><ul><li><b>หนี้ดี</b>: กยศ. 2% · สินเชื่อลงทุน 6% (กู้ซื้อคอนโดหรือร้าน)</li><li><b>หนี้ไม่ดี</b>: ผ่อนสินค้า 12% · บัตรเครดิต 20% (เกิดเองเมื่อเงินไม่พอจ่าย) · หนี้นอกระบบ 50% (เมื่อบัตรเต็มวงเงิน) และทำให้ความสุขลด</li></ul>
 <h4>คะแนนสุขภาพการเงิน (ข้อละ 25)</h4><ol><li>เงินสำรองฉุกเฉิน ≥ ค่าใช้จ่าย 1 รอบ</li><li>ไม่มีหนี้ไม่ดี</li><li>หนี้สินไม่เกิน 30% ของสินทรัพย์</li><li>สินทรัพย์ที่ดีอย่างน้อย 50% ของสินทรัพย์ทั้งหมด</li></ol>
@@ -1259,12 +1271,12 @@ const A={
   if(S.stage===4){S.scr='end';return}
   S.stage++;S.m=0;S.done={};S.cur=null;S.evc=null;S.pv1=null;S.pv2=null;S.lsOv=null;S.marOv=null;S.marOk=false;S.trOk=false;S.jbOk=false;S.trOv=null;S.jbOv=null;S.last=null;S.rumor=null;S.nx=null;S.tEnd=0;S.dmv=null;
   S.ply.forEach(p=>{p.ins={h:false,a:false};p.fd.dep=0;p.msg='';p.nb=[0,0,0,0]});
-  S.q=sampleStage(S.stage,S.xu||[]);S.xu=(S.xu||[]).concat(S.q.filter(x=>x[0]==='x'));S.qi=0;
+  S.q=sampleStage(S.stage,S.xu||[]);S.xu=(S.xu||[]).concat(S.q.filter(x=>x[0]==='x'));S.qi=0;S.brk=0;S.brkd=0;
   if(S.stage===1){S.ply.forEach(p=>{const d=trDebt(p.tr||'voc');if(d){p.d.edu+=d;L(p,'เรียนจบ '+TR[p.tr||'voc'].n+' · หนี้ กยศ. '+fmt(d)+' (หนี้ดี ดอก 2%)',0)}else L(p,'ไม่ได้เรียนต่อ จึงไม่มีหนี้ กยศ.',0)})}
  });scrollTo(0,0)},
  lsset(i,v){if(ROLE!=='local')return;S.lsOv=S.lsOv||{};S.lsOv[i]=+v;touch()},
  m1roll(){S.pv1=S.ply.map((p,i)=>calcRow(p,i,roll(),roll()));touch()},
- m1apply(){commit(()=>{const c=[0,0,0];S.ply.forEach((p,i)=>{const r=S.pv1[i];c[r.ls]++;
+ m1apply(){commit(()=>{afkTick(i=>lsSent(i)!=null);const c=[0,0,0];S.ply.forEach((p,i)=>{const r=S.pv1[i];c[r.ls]++;
   gain(p,r.work,'รายได้: '+r.wtxt);if(r.pen)gain(p,r.pen,'บำเหน็จเกษียณ');if(r.sp)gain(p,r.sp,'รายได้คู่สมรส');
   if(r.div)gain(p,r.div,'ปันผลหุ้นและกองทุน');if(r.rent)gain(p,r.rent,'ค่าเช่าคอนโด');if(r.shop)gain(p,r.shop,`รายได้ร้านแฟรนไชส์ (เต๋า ${r.d2})`);
   pay(p,r.cost,`ค่าใช้จ่าย (${LS[r.ls].n} ${pc(LS[r.ls].r)})`);if(r.up)pay(p,r.up,'ค่าดูแลยานส่วนตัว');
@@ -1275,7 +1287,7 @@ const A={
  draw(){commit(drawNext)},
  ovo(i,v){S.cur.ov.o[i]=+v;touch()},
  guess(i,v){S.cur.ov.g[i]=+v;touch()},
- open(){commit(()=>{const ev=curEv(),P=S.ply,c=S.cur;
+ open(){commit(()=>{const ev=curEv(),P=S.ply,c=S.cur;if(optsOf(ev)||['g','d','p'].includes(TY[ev.r]))afkTick(i=>!!decOf(i));
   c.inp={j:P.map((_,i)=>effJ(i)),g:P.map((_,i)=>effG(i)),t:P.map((_,i)=>effT(i)),o:P.map((_,i)=>effO(i))};
   if(TY[ev.r]==='d')c.die=roll();c.rr=P.map(()=>Math.random());c.tb=Math.random();
   const out=resolve2(ev,c.inp,c.die,c.rr,c.tb);c.out=out.map(x=>Object.assign({},x));
@@ -1290,7 +1302,7 @@ const A={
   const r={a:v,k:k===''?null:k,n};
   if(ROLE==='student'){const mi=myIdx();if(mi<0)return;const p=S.ply[mi];r.id=Date.now();r.g=S.gid;const q=(MY&&Array.isArray(MY.q)?MY.q:[]).filter(x=>x.g===S.gid&&x.id>(p.qd||0)).concat([r]).slice(-15);putSeat({q});return}
   const p=S.ply[S.sel];commit(()=>{p.msg=doAct(p,r)})},
- m4done(){commit(()=>{
+ m4done(){commit(()=>{afkTick(rdyG);
   if(adv())S.ply.forEach(p=>{const f=p.fd;if(f.on&&!f.dep){gain(p,f.p,'ฝากประจำไม่ต่อเนื่อง บัญชีถูกปิด รับคืนเฉพาะเงินต้น');L(p,'เสียดอกเบี้ยสะสม '+fmt(f.i),0);Object.assign(f,{p:0,i:0,on:false,lost:true})}});
   const n=S.ply.length,msg=[];
   AS.forEach((a,k)=>{const b=S.ply.filter(p=>p.nb[k]>0).length,s=S.ply.filter(p=>p.nb[k]<0).length;
@@ -1310,13 +1322,16 @@ const A={
   if(ev.sp==='bonus')S.ply.forEach((p,i)=>{if(p.job==='eng'||p.job==='sh')gain(p,10000*e.d[i],`Event: โบนัสบริษัท 10,000 × เต๋า ${e.d[i]}`)});
   S.lastEv=e.ei;S.evUsed.push(e.pos);S.evc=null;S.nx=null;S.done[6]=true})},
  /* student */
- mgstart(){commit(()=>{S.mg.ph='go'})},
+ mgstart(){commit(()=>{S.mg.ph='go';S.mg.t0=Date.now()})},
  mgres(){commit(mgResolve)},
  mgdone(){commit(()=>{S.mg=null})},
  mgset(i,v){if(ROLE!=='local')return;S.mgOv=S.mgOv||{};S.mgOv[i]=+v;touch()},
  smgo(i,v){putSeat({mg:{id:S.mg.id,v:+v}})},
  smg(){const x=+String(val('mgx')).replace(/[^0-9.]/g,'');if(!x)return toast('ใส่ตัวเลขก่อน');putSeat({mg:{id:S.mg.id,v:x}});toast('ส่งคำตอบแล้ว')},
- mgtap(i,v,b){if(!MGT||MGT.id!==S.mg.id||MGT.sent)return;const t=Date.now()-MGT.t0;if(t<3000||t>13000)return;MGT.c=Math.min(150,MGT.c+1);const e=document.getElementById('mgc');if(e)e.textContent=MGT.c;b.style.left=(10+Math.random()*60)+'%';b.style.top=(10+Math.random()*55)+'%'},
+ mgtap(i,v,b){if(!MGT||MGT.id!==S.mg.id||MGT.sent)return;const t=Date.now()-MGT.t0;if(t<3000||t>13000)return;MGT.c=Math.min(150,MGT.c+1);if(Date.now()-(MGT.lw||0)>1200){MGT.lw=Date.now();putSeat({mg:{id:MGT.id,v:MGT.c}})}const e=document.getElementById('mgc');if(e)e.textContent=MGT.c;b.style.left=(10+Math.random()*60)+'%';b.style.top=(10+Math.random()*55)+'%'},
+ brkend(){commit(()=>{afkTick(rdyB);S.brk=0})},
+ sbready(){putSeat({ready:MY&&MY.ready===kS()+'b'?'':kS()+'b'})},
+ unafk(i){commit(()=>{const p=S.ply[+i];p.out=false;p.miss=0;L(p,'ครูนับรวมอันดับให้',0)})},
  str(i,v){putSeat({tr:{g:S.gid,v}})},
  sjb(i,v){putSeat({jb:{g:S.gid,v}})},
  trset(i,v){if(ROLE!=='local')return;S.trOv=S.trOv||{};S.trOv[i]=v;touch()},
@@ -1330,7 +1345,7 @@ const A={
 };
 document.addEventListener('pointerdown',()=>SND.unlock(),{passive:true});
 document.addEventListener('click',e=>{SND.unlock();const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const f=A[b.dataset.a];const k=b.dataset.a;
- const FXA={mgtap:'coin',mgres:'win',mgstart:'start',m1roll:'dice',m1apply:'coin',evroll:'dice',hstart:'start',start:'start',join:'pop',evapply:'',open:'',m3apply:'chime',m5apply:'chime',next:'',snd:''};
+ const FXA={brkend:'whoosh',sbready:'pop',mgtap:'coin',mgres:'win',mgstart:'start',m1roll:'dice',m1apply:'coin',evroll:'dice',hstart:'start',start:'start',join:'pop',evapply:'',open:'',m3apply:'chime',m5apply:'chime',next:'',snd:''};
  if(k==='act'){const v=b.dataset.v;SND.fx(v==='sell'||v==='buy'||v==='ibuy'||v==='fd'?'coin':v==='pay'||v==='payall'?'chime':v==='intel'?'flip':v==='isell'?'coin':'tap')}else if(k==='sdec'||k==='sls'){SND.fx('pop')}else if(FXA[k]!==undefined){if(FXA[k])SND.fx(FXA[k])}else SND.fx('tap');
  if(f)f(+b.dataset.i,b.dataset.v,b,e)});
 document.addEventListener('change',e=>{const t=e.target,c=t.dataset.c,i=+t.dataset.i;
