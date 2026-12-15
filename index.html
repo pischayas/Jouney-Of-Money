@@ -391,9 +391,9 @@ const EV=[
 {ti:'ทุนต่างดาวเข้ามาลงทุน',mod:'double',mv:[1,2,-3,2]},{ti:'เปิดตัวเทคโนโลยี AI ตัวใหม่ล่าสุด',mod:'zero',mv:[-2,2,4,2]},
 {ti:'น้ำท่วมครั้งใหญ่',sp:'flood',mv:[-2,-3,-2,-2]}];
 const FLOOD=[5000,30000,60000,100000,100000];
-const MODTXT={half:'รายได้จากงานลดลงครึ่งหนึ่ง ยกเว้นเจ้าหน้าที่สถานีอวกาศ',double:'รายได้จากงาน x2 ยกเว้นเจ้าหน้าที่สถานีอวกาศ',zero:'ไม่มีรายได้จากงาน ยกเว้นเจ้าหน้าที่สถานีอวกาศ',cut:'รายได้จากงานลด 10% ยกเว้นเจ้าหน้าที่สถานีอวกาศ',inv2:'นักประดิษฐ์เทคโนโลยีต่างดาว รายได้ x2'};
+const MODTXT={half:'รายได้จากงานลดลงครึ่งหนึ่ง ยกเว้นเจ้าหน้าที่สถานีอวกาศ',double:'รายได้จากงาน x2 ยกเว้นเจ้าหน้าที่สถานีอวกาศ',zero:'รายได้จากงานเหลือ 30% ยกเว้นเจ้าหน้าที่สถานีอวกาศ',cut:'รายได้จากงานลด 10% ยกเว้นเจ้าหน้าที่สถานีอวกาศ',inv2:'นักประดิษฐ์เทคโนโลยีต่างดาว รายได้ x2'};
 const spTxt=(sp,s)=>sp==='bonus'?'วิศวกรยานอวกาศและผู้ถือหุ้นบริษัทเดินเรืออวกาศ ทอยเต๋ารับโบนัส 10,000 C × เลขเต๋า':`ทุกคนจ่ายค่าซ่อมบ้าน ${fmt(FLOOD[s])} (มีประกันอุบัติเหตุจ่ายครึ่งเดียว)`;
-const MODF={half:.5,double:2,zero:0,cut:.9},MODLB={half:'×½',double:'×2',zero:'×0',cut:'−10%',inv2:'×2'};
+const MODF={half:.5,double:2,zero:.3,cut:.9},MODLB={half:'×½',double:'×2',zero:'×0.3',cut:'−10%',inv2:'×2'};
 const PN=['ห้องโดยสาร','ห้องเก็บเสบียง','ห้องเชื้อเพลิง'];
 const REFQ=['ถ้าได้เงิน 10,000 C อีกครั้ง จะใช้ต่างไปจากเดิมไหม เพราะอะไร','หนี้แบบไหนที่ควรรีบจ่ายก่อน เพราะอะไร','ของที่ซื้อหรือการลงทุนไหนคุ้มที่สุด และไหนไม่คุ้มที่สุด','การมีครอบครัวทำให้การวางแผนการเงินเปลี่ยนไปอย่างไร','ถ้าเริ่มเกมใหม่ จะเปลี่ยนการตัดสินใจข้อไหนมากที่สุด'];
 const LOGMAX=10;
@@ -795,7 +795,7 @@ function evFront(ev,col,out,xx){const X=xx||out||{};
  return `<div class="card" style="--cc:${ev.r==='msg'&&!ev.legit?'#e8414f':col}"><span class="hd">${HEAD[ev.r]}</span><h3>${esc(ev.ti)}</h3>${x}</div>`}
 function drawNext(){
  if(!S.q)S.q=sampleStage(S.stage,S.xu||[]);
- if(S.qi<S.q.length&&!S.brkd&&S.q.length>=6&&S.qi===Math.ceil(S.q.length/2)){S.brk=1;S.brkd=1}
+ if(S.qi<S.q.length&&!S.brkd&&S.q.length>=6&&S.qi===Math.ceil(S.q.length/2)){S.brk=1;S.brkd=1;S.ply.forEach(p=>{const d=r100(p.u[1]*price(1)*.02+p.u[3]*price(3)*.015);if(d)gain(p,d,'ปันผลกลางช่วงจากหุ้นและกองทุน')})}
  if(S.qi<S.q.length){S.cur={id:S.q[S.qi],pos:S.qi,ov:{j:{},g:{},t:{},o:{}},inp:null,open:false,die:null};S.done[3]=false}
  else{S.cur=null;S.done[3]=true}}
 const effO=i=>{const o=S.cur.ov.o?S.cur.ov.o[i]:null;if(o!=null)return o;const d=decOf(i);return d&&d.o!=null?d.o:null};
@@ -863,7 +863,7 @@ function intelTxt(){const ev=EV[S.ev[S.nx]];const ord=[0,1,2,3].sort((a,b)=>Math
 /* money actions: teacher buttons and student requests share this */
 function doAct(p,r){
  const n=Math.floor(+r.n||0),k=r.k;
- if(r.a==='pay'||r.a==='payall'){if(!DEBT[k])return'';const a=r.a==='payall'?Math.min(p.cash,p.d[k]):Math.min(n,p.cash,p.d[k]);if(a<=0)return'ไม่มีเงินออมหรือหนี้ก้อนนี้ให้จ่าย';p.cash-=a;p.d[k]-=a;L(p,`จ่าย${DEBT[k].n} (เหลือ ${fmt(p.d[k])})`,-a);return`จ่าย${DEBT[k].n} ${fmt(a)} แล้ว`}
+ if(r.a==='pay'||r.a==='payall'){if(!DEBT[k])return'';const a=r.a==='payall'?Math.min(p.cash,p.d[k]):Math.min(n,p.cash,p.d[k]);if(a<=0)return'ไม่มีเงินออมหรือหนี้ก้อนนี้ให้จ่าย';p.cash-=a;p.d[k]-=a;if(k==='edu'){p.edp=p.edp||{};p.edp[S.stage]=(p.edp[S.stage]||0)+a}L(p,`จ่าย${DEBT[k].n} (เหลือ ${fmt(p.d[k])})`,-a);return`จ่าย${DEBT[k].n} ${fmt(a)} แล้ว`}
  if(r.a==='buy'||r.a==='sell'){const q=+k;if(!(q>=0&&q<4)||n<1)return'ใส่จำนวนหน่วย';const c=n*price(q);
   if(r.a==='buy'){if(c>p.cash)return`เงินไม่พอ ต้องใช้ ${fmt(c)} มีอยู่ ${fmt(p.cash)}`;p.cash-=c;p.u[q]+=n;p.nb[q]+=n;L(p,`ซื้อ${AS[q].n} ${n} หน่วย × ${fmt(price(q))}`,-c);return`ซื้อ${AS[q].n} ${n} หน่วยแล้ว`}
   if(n>p.u[q])return`ขายได้ไม่เกิน ${p.u[q]} หน่วย`;p.cash+=c;p.u[q]-=n;p.nb[q]-=n;L(p,`ขาย${AS[q].n} ${n} หน่วย × ${fmt(price(q))}`,c);return`ขาย${AS[q].n} ${n} หน่วยแล้ว`}
@@ -874,6 +874,7 @@ function doAct(p,r){
   if(it.x){if(it.sk)p.sk++}else p.it.push({t:k,v:it.c});
   happy(p,it.h||0,it.n);return`ซื้อ${it.n}แล้ว`}
  if(r.a==='isell'){const x=p.it[n];if(!x)return'';p.it.splice(n,1);p.cash+=x.v;L(p,`ขาย${ITEMS[x.t].n}`,x.v);return`ขาย${ITEMS[x.t].n}ได้ ${fmt(x.v)}`}
+ if(r.a==='ot'){if(p.ot===kS())return'รับงานพิเศษรอบนี้ไปแล้ว';const g=otPay(p);p.ot=kS();p.cash+=g;L(p,'รายได้งานพิเศษ (OT)',g);happy(p,-1,'ทำงานพิเศษจนเหนื่อย');return'ได้ค่างานพิเศษ '+fmt(g)}
  if(r.a==='intel'){if(S.nx==null)return'ยังไม่มีบทวิเคราะห์รอบนี้';if(p.intel&&p.intel.k===kS())return'ซื้อบทวิเคราะห์รอบนี้แล้ว';if(p.cash<5000)return'เงินไม่พอ (5,000 C)';p.cash-=5000;L(p,'ซื้อบทวิเคราะห์ตลาด',-5000);p.intel={k:kS(),txt:intelTxt()};return'ได้รับบทวิเคราะห์แล้ว'}
  return''}
 function processQueues(){
@@ -924,7 +925,7 @@ function navH(){
  else b=`<button class="btn y big" data-a="next" ${ok?'':'disabled'}>${S.stage<4?`จบ${ST[S.stage].n} → ${ST[S.stage+1].n}`:'จบเกม ดูผล'}</button>`;
  return `<div class="foot">${S.m?`<button class="btn g s" data-a="timer" data-v="60">จับเวลา 60 วิ</button><button class="btn g s" data-a="timer" data-v="120">2 นาที</button>`:''}${b}</div>`}
 const STAGEINFO=s=>['ทุกคนเริ่มต้นเป็นนักเรียน ได้เงินจากทางบ้าน 10,000 C ช่วงนี้ผู้ปกครองซื้อประกันให้แล้ว เลือกสายการเรียนซึ่งกำหนดหนี้ กยศ. และอาชีพในอนาคต',
- `เริ่มทำงานแล้ว! หนี้ กยศ. ของแต่ละคนขึ้นกับสายการเรียน ก่อนเริ่มงานให้เลือกอาชีพตามวุฒิที่เรียนมา ช่วงนี้ยังปลอดผ่อน ตั้งแต่ช่วงทำงานต้องผ่อนงวดขั้นต่ำ ถ้าเงินไม่พอจะเสียเบี้ยปรับ หนี้ กยศ. เป็นหนี้ดีเพราะดอกต่ำ (2% ต่อรอบ) และใช้ลงทุนในการศึกษา บัตรเครดิตมีวงเงิน ${fmt(CLIM[1])}`,
+ `เริ่มทำงานแล้ว! หนี้ กยศ. ของแต่ละคนขึ้นกับสายการเรียน ก่อนเริ่มงานให้เลือกอาชีพตามวุฒิที่เรียนมา ช่วงนี้ยังปลอดผ่อน ตั้งแต่ช่วงทำงานต้องผ่อนงวดขั้นต่ำช่วงละ 12% ของยอดกู้ (จ่ายเองระหว่างช่วงนับรวมเป็นงวดด้วย) ถ้าเงินไม่พอจะเสียเบี้ยปรับ หนี้ กยศ. เป็นหนี้ดีเพราะดอกต่ำ (2% ต่อรอบ) และใช้ลงทุนในการศึกษา บัตรเครดิตมีวงเงิน ${fmt(CLIM[1])}`,
  `ช่วงทำงาน รายได้สูงขึ้น ค่าประกันสุขภาพแพงขึ้น วงเงินบัตรเครดิต ${fmt(CLIM[2])}`,
  'ช่วงสร้างครอบครัว เลือกว่าจะแต่งงานหรือไม่ คนแต่งงานมีรายได้คู่สมรสเพิ่ม 25% แต่ค่าใช้จ่ายเพิ่ม 30% และได้ความสุข +3',
  'รอบสุดท้าย! ดูงบดุลของตัวเองให้ดี ลดหนี้ไม่ดี และสะสมชิ้นส่วนยานอวกาศให้ครบ'][s];
@@ -976,7 +977,17 @@ function mgStu(p,i){const g=S.mg,title=`<h2 class="mt" style="font-size:24px">�
 function mgTick(){const go=()=>{if(!MGT||MGT.sent)return;const t=Date.now()-MGT.t0,e=document.getElementById('mgt');
  if(e)e.textContent=t<3000?'เริ่มใน '+Math.ceil((3000-t)/1000):t<13000?'เหลือ '+Math.ceil((13000-t)/1000)+' วินาที':'หมดเวลา!';
  if(t>=13000){MGT.sent=true;const fin={mg:{id:MGT.id,v:MGT.c,f:1}};putSeat(fin);setTimeout(()=>putSeat(fin),1500);setTimeout(()=>putSeat(fin),4000);render();return}setTimeout(go,200)};go()}
-const eduInst=(p,s)=>s>=2&&p.d.edu>0?Math.min(p.d.edu,r100(Math.ceil(p.d.edu/(5-s)))):0;
+const otPay=p=>S.stage>0&&p.job?r100(JOBS[p.job].pay[S.stage-1]*.25*(p.tr==='work'?.8:1)):2500;
+function noDebtH(p){const em=Math.max(p.exp||0,10000),bad=debtT(p,0),ok=p.cash>=em;
+ return `<details class="panel" style="padding:10px 14px;margin:8px 0" ${bad||!ok?'open':''}><summary style="font-weight:700">แนวทางไม่เป็นหนี้ ${bad?'<span class="neg">· มีหนี้ไม่ดี '+fmt(bad)+'</span>':ok?'<span class="pos">· ดีมาก</span>':'<span class="neg">· เงินสำรองยังไม่พอ</span>'}</summary>
+ <ol style="margin:8px 0 0;padding-left:20px;line-height:1.6;font-size:15px"><li>เก็บเงินสดสำรองไว้อย่างน้อย <b>${fmt(em)}</b> (ค่าใช้จ่าย 1 รอบ) · ตอนนี้มี <b class="${ok?'pos':'neg'}">${fmt(p.cash)}</b></li>
+ <li>${bad?'จ่ายหนี้ไม่ดี (บัตร/ผ่อน/นอกระบบ) ก่อนลงทุนหรือซื้อของ เพราะดอกสูงกว่าผลตอบแทน':'ไม่มีหนี้ไม่ดี รักษาไว้!'}</li>
+ <li>ถ้าเงินไม่พอ ขายกองทุนหรือทองบางส่วนแทนการรูดบัตร</li>
+ <li>รับงานพิเศษ (OT) ช่วงพักครึ่งทางเพื่อเพิ่มรายได้ (แลกความสุข −1)</li>
+ <li>ตัวเลือกที่มีตัวแดง "ต้องรูดบัตร" คือการสร้างหนี้ ลองเลือกทางที่ถูกกว่า</li></ol></details>`}
+const eduBase=p=>r100((p.ed0||p.d.edu)*.12);
+const eduPaid=(p,s)=>p.edp&&p.edp[s]||0;
+const eduInst=(p,s)=>s>=2&&p.d.edu>0?Math.max(0,Math.min(p.d.edu,eduBase(p)-eduPaid(p,s))):0;
 function trTable(){return `<div class="scroll"><table><thead><tr><th>สายการเรียน</th><th class="n">หนี้ กยศ. ตอนจบ</th><th>อาชีพที่เลือกได้</th></tr></thead><tbody>${Object.values(TR).map(t=>`<tr><td><b>${t.n}</b><br><small style="color:var(--mut)">${t.y}</small></td><td class="n">${t.d[S&&adv()?1:0]?fmt(t.d[S&&adv()?1:0]):'ไม่มี'}</td><td>${t.jobs.map(k=>JOBS[k].n).join(', ')}</td></tr>`).join('')}</tbody></table></div>`}
 function jobCmpH(s,keys){keys=keys||Object.keys(JOBS);return `<div class="scroll"><table><thead><tr><th>อาชีพ</th><th class="n">รายได้ช่วงเริ่มทำงาน</th><th class="n">รายจ่ายอาชีพ</th><th class="n">รายได้ช่วงพร้อมเกษียณ</th></tr></thead><tbody>${keys.map(k=>`<tr><td><b>${JOBS[k].n}</b></td><td class="n pos">${rngT(incRange(k,s))}</td><td class="n neg">${fmt(JOBS[k].ex[s-1])}</td><td class="n">${rngT(incRange(k,4))}</td></tr>`).join('')}</tbody></table></div>`}
 function m0(){
@@ -1018,7 +1029,7 @@ function m2(){
  if(online())return h+chipsH(i=>P[i].job==='off'||sent(i))+`<button class="btn big" data-a="m2apply">บันทึกการซื้อประกัน</button>`;
  return h+`<div class="inp">${P.map((p,i)=>{if(p.job==='off')return `<div class="r"><b>${esc(p.n)}</b> มีประกันติดตัว</div>`;const e=effIns(i);return `<div class="r"><b>${esc(p.n)}</b><label class="chip"><input type="checkbox" data-c="ins" data-i="${i}" data-v="h" ${e.h?'checked':''}> สุขภาพ ${fmt(INS.h[s])}</label><label class="chip"><input type="checkbox" data-c="ins" data-i="${i}" data-v="a" ${e.a?'checked':''}> อุบัติเหตุ ${fmt(INS.a[s])}</label>${stH(sent(i))}</div>`}).join('')}</div><button class="btn big" data-a="m2apply">บันทึกการซื้อประกัน</button>`}
 function m3(){
- if(S.brk){const n=S.ply.filter((_,i)=>rdyB(i)).length;return `<h3>พักครึ่งทาง: ตลาดเปิดให้จัดการเงิน</h3><p class="lead">ผ่านไป ${S.qi} จาก ${S.q.length} เหตุการณ์แล้ว นักเรียนซื้อขายสินทรัพย์ ซื้อของ หรือจ่ายหนี้ได้จากมือถือ (ราคาเท่ากับตอนนี้) แล้วค่อยเล่นเหตุการณ์ที่เหลือ</p><p class="lead">พร้อมไปต่อแล้ว <b>${n}/${S.ply.length}</b> คน</p>${chipsH(rdyB)}<button class="btn big y" data-a="brkend">ปิดตลาด ไปเหตุการณ์ถัดไป</button>`}
+ if(S.brk){const n=S.ply.filter((_,i)=>rdyB(i)).length;return `<h3>พักครึ่งทาง: ตลาดเปิดให้จัดการเงิน</h3><p class="lead">ผ่านไป ${S.qi} จาก ${S.q.length} เหตุการณ์แล้ว นักเรียนซื้อขายสินทรัพย์ ซื้อของ หรือจ่ายหนี้ได้จากมือถือ (ราคาเท่ากับตอนนี้) แล้วค่อยเล่นเหตุการณ์ที่เหลือ · ผู้ถือหุ้นและกองทุนได้ปันผลกลางช่วงแล้ว · นักเรียนรับงานพิเศษ (OT) เพิ่มรายได้ได้ 1 ครั้ง (ความสุข −1)</p><p class="lead">พร้อมไปต่อแล้ว <b>${n}/${S.ply.length}</b> คน</p>${chipsH(rdyB)}<button class="btn big y" data-a="brkend">ปิดตลาด ไปเหตุการณ์ถัดไป</button>`}
  const s=S.stage,P=S.ply,col=ST[s].c,tot=(S.q||[]).length,c=S.cur,loc=ROLE==='local';
  let h=`<p class="lead">ระบบสุ่มเหตุการณ์ให้ช่วงวัยนี้ ${tot} เรื่อง · ทำไปแล้ว ${S.qi} เรื่อง</p>`;
  if(!c)return h+(S.done[3]?doneH(`ครบ ${tot} เหตุการณ์แล้ว`):`<button class="btn big" data-a="draw">เหตุการณ์ถัดไป</button>`);
@@ -1070,7 +1081,7 @@ function tradeH(p,pre){
 function m5(){
  let h=`<p class="lead">หนี้แต่ละแบบคิดดอกเบี้ยต่างกัน${adv()?' · ออมทรัพย์ได้ 2% · ฝากประจำ 5%':''} · สินทรัพย์ที่ไม่ดีเสื่อมค่า ส่วนคอนโดมีมูลค่าเพิ่ม</p>`;
  if(S.done[5])return h+doneH('คิดดอกเบี้ยและค่าเสื่อมแล้ว');
- return h+`<div class="scroll"><table class="stack"><thead><tr><th>ผู้เล่น</th><th class="n">งวด กยศ.</th><th class="n">ดอกหนี้ดี</th><th class="n">ดอกหนี้ไม่ดี</th><th class="n">มูลค่าของเปลี่ยน</th>${adv()?'<th class="n">ดอกเบี้ยรับ</th>':''}</tr></thead><tbody>${S.ply.map(p=>{const gi=DK.filter(k=>DEBT[k].g).reduce((s,k)=>s+Math.round(p.d[k]*DEBT[k].r),0),bi=DK.filter(k=>!DEBT[k].g).reduce((s,k)=>s+Math.round(p.d[k]*DEBT[k].r),0),dv=p.it.reduce((s,x)=>s-Math.round(x.v*ITEMS[x.t].dep),0),ri=adv()?Math.round(p.cash*.02)+(p.fd.on?Math.round(fdBal(p)*.05):0):0;return `<tr><td><b>${esc(p.name||p.n)}</b></td><td class="n ${eduInst(p,S.stage)>p.cash?'neg':''}">${eduInst(p,S.stage)?fmt(eduInst(p,S.stage))+(eduInst(p,S.stage)>p.cash?' (เงินไม่พอ)':''):S.stage===1&&p.d.edu?'ปลอดผ่อน':'–'}</td><td class="n">${gi?'+'+fmt(gi):'–'}</td><td class="n ${bi?'neg':''}">${bi?'+'+fmt(bi):'–'}</td><td class="n ${dv<0?'neg':dv>0?'pos':''}">${dv?sg(dv):'–'}</td>${adv()?`<td class="n pos">${sg(ri)}</td>`:''}</tr>`}).join('')}</tbody></table></div><div class="foot" style="justify-content:flex-start"><button class="btn big" data-a="m5apply">บันทึก</button></div>`}
+ return h+`<div class="scroll"><table class="stack"><thead><tr><th>ผู้เล่น</th><th class="n">งวด กยศ.</th><th class="n">ดอกหนี้ดี</th><th class="n">ดอกหนี้ไม่ดี</th><th class="n">มูลค่าของเปลี่ยน</th>${adv()?'<th class="n">ดอกเบี้ยรับ</th>':''}</tr></thead><tbody>${S.ply.map(p=>{const gi=DK.filter(k=>DEBT[k].g).reduce((s,k)=>s+Math.round(p.d[k]*DEBT[k].r),0),bi=DK.filter(k=>!DEBT[k].g).reduce((s,k)=>s+Math.round(p.d[k]*DEBT[k].r),0),dv=p.it.reduce((s,x)=>s-Math.round(x.v*ITEMS[x.t].dep),0),ri=adv()?Math.round(p.cash*.02)+(p.fd.on?Math.round(fdBal(p)*.05):0):0;return `<tr><td><b>${esc(p.name||p.n)}</b></td><td class="n ${eduInst(p,S.stage)>p.cash?'neg':''}">${eduInst(p,S.stage)?fmt(eduInst(p,S.stage))+(eduInst(p,S.stage)>p.cash?' (เงินไม่พอ)':''):S.stage===1&&p.d.edu?'ปลอดผ่อน':eduPaid(p,S.stage)?'จ่ายครบแล้ว':'–'}</td><td class="n">${gi?'+'+fmt(gi):'–'}</td><td class="n ${bi?'neg':''}">${bi?'+'+fmt(bi):'–'}</td><td class="n ${dv<0?'neg':dv>0?'pos':''}">${dv?sg(dv):'–'}</td>${adv()?`<td class="n pos">${sg(ri)}</td>`:''}</tr>`}).join('')}</tbody></table></div><div class="foot" style="justify-content:flex-start"><button class="btn big" data-a="m5apply">บันทึก</button></div>`}
 function m6(){
  let h=`<p class="lead">การ์ด Event ทำให้ราคาสินทรัพย์ขึ้นลง และส่งผลต่อรายได้ในช่วงวัยถัดไป</p>`;
  const e=S.evc;
@@ -1153,7 +1164,7 @@ function myTask(p,i){
    if(S.trOk)return title+`<div class="done">ครูบันทึกแล้ว: ${TR[p.tr].n}</div><p class="lead">หนี้ กยศ. ที่จะเกิดตอนเรียนจบ ${trDebt(p.tr)?fmt(trDebt(p.tr)):'ไม่มี'} · อาชีพที่เลือกได้: ${TR[p.tr].jobs.map(k=>JOBS[k].n).join(', ')}</p>`+waitH('รอครูเริ่มภารกิจ');
    return title+`<p class="lead">${STAGEINFO(s)}</p><h3>เลือกสายการเรียน</h3><p class="lead">เรียนสูงขึ้นมีหนี้ กยศ. มากขึ้น แต่เปิดอาชีพที่รายได้สูงกว่า</p><div class="inp">${Object.entries(TR).map(([k,t])=>`<button class="btn ${v===k?'y':'g'}" style="text-align:start;line-height:1.35;padding:12px 16px;height:auto;border-radius:16px;display:block;width:100%" data-a="str" data-v="${k}"><b>${t.n}</b><br><small>${t.y} · หนี้ กยศ. ${trDebt(k)?fmt(trDebt(k)):'ไม่มี'}</small><br><small>อาชีพ: ${t.jobs.map(j=>JOBS[j].n).join(', ')}</small></button>`).join('')}</div>${v?'<div class="done">ส่งแล้ว เปลี่ยนได้จนกว่าครูจะยืนยัน</div>':''}`}
   if(s===1){const v=MY&&MY.jb&&MY.jb.g===S.gid?MY.jb.v:null,t=TR[p.tr||'voc'];
-   const dbt=`<div class="cf"><div>เงินออมตอนนี้<b>${fmt(p.cash)}</b></div><div>หนี้ กยศ.<b class="${p.d.edu?'neg':''}">${fmt(p.d.edu)}</b></div><div>ดอกเบี้ย กยศ. ต่อช่วง<b class="neg">${fmt(r100(p.d.edu*DEBT.edu.r))}</b></div><div>งวดผ่อนขั้นต่ำเริ่มช่วงหน้า<b class="neg">${p.d.edu?'≈ '+fmt(r100(Math.ceil(p.d.edu*1.02/3))):'ไม่มี'}</b></div></div>`;
+   const dbt=`<div class="cf"><div>เงินออมตอนนี้<b>${fmt(p.cash)}</b></div><div>หนี้ กยศ.<b class="${p.d.edu?'neg':''}">${fmt(p.d.edu)}</b></div><div>ดอกเบี้ย กยศ. ต่อช่วง<b class="neg">${fmt(r100(p.d.edu*DEBT.edu.r))}</b></div><div>งวดผ่อนขั้นต่ำต่อช่วง (เริ่มช่วงหน้า)<b class="neg">${p.d.edu?fmt(r100(p.d.edu*.12)):'ไม่มี'}</b></div></div>`;
    if(S.jbOk)return title+`<div class="done">ครูบันทึกแล้ว: ${JOBS[p.job].n}</div>`+dbt+waitH('รอครูเริ่มภารกิจ');
    return title+`<p class="lead">คุณเรียนจบ${t.n}</p>${dbt}<h3>เลือกอาชีพ</h3><p class="lead">ดูรายได้และรายจ่ายก่อนเลือก ค่าใช้ชีวิตจะคิดเพิ่มตามระดับการใช้ชีวิตในภารกิจที่ 1</p><div class="inp">${t.jobs.map(k=>{const J=JOBS[k],a=incRange(k,1,p.tr);return `<button class="btn ${v===k?'y':'g'}" style="text-align:start;line-height:1.4;padding:12px 16px;height:auto;border-radius:16px;display:block;width:100%" data-a="sjb" data-v="${k}"><b>${J.n}</b><br><small>รายได้ช่วงนี้ ${rngT(a)} · รายจ่ายอาชีพ ${fmt(J.ex[0])} (${J.xn})</small><br><small>เหลือประมาณ ${rngT([a[0]-J.ex[0],a[1]-J.ex[0]])} ก่อนหักค่าใช้ชีวิต · ช่วงพร้อมเกษียณ ${rngT(incRange(k,4,p.tr))}</small><br><small>${J.note}</small></button>`}).join('')}</div>${v?'<div class="done">ส่งแล้ว เปลี่ยนได้จนกว่าครูจะยืนยัน</div>':''}<details><summary>อาชีพของสายอื่น (เลือกไม่ได้)</summary>${jobCmpH(1,Object.keys(JOBS).filter(k=>!t.jobs.includes(k)))}</details>`}
   if(s===3){const v=MY&&MY.mar&&MY.mar.g===S.gid?MY.mar.v:null;return title+`<p class="lead">${STAGEINFO(s)}</p><div class="big2"><button class="btn ${v===false?'y':'g'}" data-a="smar" data-v="0">เป็นโสด</button><button class="btn ${v===true?'y':'g'}" data-a="smar" data-v="1">แต่งงาน</button></div>${S.marOk?`<div class="done">ครูบันทึกแล้ว: ${p.mar?'แต่งงาน':'โสด'}</div>`:''}`}
@@ -1170,7 +1181,8 @@ function myTask(p,i){
   const c=MY&&MY.ins&&MY.ins.k===kS()?MY.ins:{h:false,a:false};
   return title+`<p class="lead">เลือกประกัน คุ้มครองเฉพาะช่วงวัยนี้ · เงินออม ${fmt(p.cash)}</p><div class="inp"><label class="r chip"><input type="checkbox" data-c="sins" data-v="h" ${c.h?'checked':''}> ประกันสุขภาพ ${fmt(INS.h[s])}</label><label class="r chip"><input type="checkbox" data-c="sins" data-v="a" ${c.a?'checked':''}> ประกันอุบัติเหตุ ${fmt(INS.a[s])}</label></div><button class="btn y" data-a="sinsok" style="width:100%">ส่งคำตอบ</button>${MY&&MY.ins&&MY.ins.k===kS()?'<div class="done">ส่งแล้ว เปลี่ยนได้จนกว่าครูจะบันทึก</div>':''}`}
  if(S.m===3&&S.brk){const pend=MY&&Array.isArray(MY.q)&&MY.q.some(r=>r.g===S.gid&&r.id>(p.qd||0)),rd=MY&&MY.ready===kS()+'b';
-  return title+`<div class="done" style="background:#3fd68a22">พักครึ่งทาง: ตลาดเปิด จัดการเงินได้เลย</div>`+tradeH(p,'s')+(pend?waitH('กำลังส่งรายการ…'):'')+`<button class="btn ${rd?'g':'y'} big" data-a="sbready" style="width:100%;margin-top:8px">${rd?'พร้อมแล้ว · กดเพื่อยกเลิก':'จัดการเสร็จ พร้อมไปต่อ'}</button>`}
+  const otd=p.ot===kS();
+  return title+`<div class="done" style="background:#3fd68a22">พักครึ่งทาง: ตลาดเปิด จัดการเงินได้เลย</div>`+noDebtH(p)+`<button class="btn ${otd?'g':'t'}" style="width:100%;height:auto;padding:12px 16px;border-radius:16px;margin-bottom:8px" data-a="act" data-v="ot" ${otd?'disabled':''}>${otd?'รับงานพิเศษรอบนี้แล้ว':`รับงานพิเศษ (OT) +${fmt(otPay(p))} · ความสุข −1`}</button>`+tradeH(p,'s')+(pend?waitH('กำลังส่งรายการ…'):'')+`<button class="btn ${rd?'g':'y'} big" data-a="sbready" style="width:100%;margin-top:8px">${rd?'พร้อมแล้ว · กดเพื่อยกเลิก':'จัดการเสร็จ พร้อมไปต่อ'}</button>`}
  if(S.m===3){
   const c=S.cur,ev=curEv();
   if(c&&!c.open&&ev){const ty=TY[ev.r],o=optsOf(ev),d=MY&&MY.dec&&MY.dec.k===k3()?MY.dec:null;
@@ -1187,7 +1199,7 @@ function myTask(p,i){
  if(S.m===4){
   if(S.done[4])return title+`<div class="done">จบภารกิจจัดการเงินแล้ว</div>`;
   const pend=MY&&Array.isArray(MY.q)&&MY.q.some(r=>r.g===S.gid&&r.id>(p.qd||0)),rd=MY&&MY.ready===kS();
-  return title+tradeH(p,'s')+(pend?waitH('กำลังส่งรายการ…'):'')+`<button class="btn ${rd?'g':'y'} big" data-a="sready" style="width:100%;margin-top:8px">${rd?'แจ้งครูแล้วว่าเสร็จ · กดเพื่อยกเลิก':'จัดการเงินเสร็จแล้ว'}</button>`}
+  return title+noDebtH(p)+tradeH(p,'s')+(pend?waitH('กำลังส่งรายการ…'):'')+`<button class="btn ${rd?'g':'y'} big" data-a="sready" style="width:100%;margin-top:8px">${rd?'แจ้งครูแล้วว่าเสร็จ · กดเพื่อยกเลิก':'จัดการเงินเสร็จแล้ว'}</button>`}
  if(S.m===5)return title+(S.done[5]?`<div class="done">คิดดอกเบี้ยและค่าเสื่อมแล้ว ดูงบดุลด้านล่าง</div>`:`<p class="lead">ดอกเบี้ยหนี้ดีรอบนี้ ${fmt(DK.filter(k=>DEBT[k].g).reduce((s,k)=>s+p.d[k]*DEBT[k].r,0))} · หนี้ไม่ดี <b class="neg">${fmt(DK.filter(k=>!DEBT[k].g).reduce((s,k)=>s+p.d[k]*DEBT[k].r,0))}</b></p>`+waitH('รอครูคิดดอกเบี้ย'));
  if(S.m===6){
   const e=S.evc!=null?S.evc.ei:S.done[6]?S.lastEv:null;
@@ -1272,7 +1284,7 @@ const A={
   S.stage++;S.m=0;S.done={};S.cur=null;S.evc=null;S.pv1=null;S.pv2=null;S.lsOv=null;S.marOv=null;S.marOk=false;S.trOk=false;S.jbOk=false;S.trOv=null;S.jbOv=null;S.last=null;S.rumor=null;S.nx=null;S.tEnd=0;S.dmv=null;
   S.ply.forEach(p=>{p.ins={h:false,a:false};p.fd.dep=0;p.msg='';p.nb=[0,0,0,0]});
   S.q=sampleStage(S.stage,S.xu||[]);S.xu=(S.xu||[]).concat(S.q.filter(x=>x[0]==='x'));S.qi=0;S.brk=0;S.brkd=0;
-  if(S.stage===1){S.ply.forEach(p=>{const d=trDebt(p.tr||'voc');if(d){p.d.edu+=d;L(p,'เรียนจบ '+TR[p.tr||'voc'].n+' · หนี้ กยศ. '+fmt(d)+' (หนี้ดี ดอก 2%)',0)}else L(p,'ไม่ได้เรียนต่อ จึงไม่มีหนี้ กยศ.',0)})}
+  if(S.stage===1){S.ply.forEach(p=>{const d=trDebt(p.tr||'voc');if(d){p.d.edu+=d;p.ed0=d;L(p,'เรียนจบ '+TR[p.tr||'voc'].n+' · หนี้ กยศ. '+fmt(d)+' (หนี้ดี ดอก 2%)',0)}else L(p,'ไม่ได้เรียนต่อ จึงไม่มีหนี้ กยศ.',0)})}
  });scrollTo(0,0)},
  lsset(i,v){if(ROLE!=='local')return;S.lsOv=S.lsOv||{};S.lsOv[i]=+v;touch()},
  m1roll(){S.pv1=S.ply.map((p,i)=>calcRow(p,i,roll(),roll()));touch()},
@@ -1311,7 +1323,7 @@ const A={
   S.dmv=msg.length?'แรงซื้อขายของห้อง: '+msg.join(' · '):null;
   S.ply.forEach(p=>{p.msg='';p.nb=[0,0,0,0]});S.done[4]=true})},
  m5apply(){commit(()=>{S.ply.forEach(p=>{
-  {const n=eduInst(p,S.stage);if(n){const pd=Math.min(n,Math.max(0,p.cash));if(pd){p.cash-=pd;p.d.edu-=pd;L(p,'ผ่อน กยศ. งวดขั้นต่ำ',-pd)}const sh=n-pd;if(sh>0){const f=r100(sh*.05);p.d.edu+=f;happy(p,-1,'ค้างชำระ กยศ. '+fmt(sh)+' เสียเบี้ยปรับ '+fmt(f)+' (เพิ่มเป็นหนี้)')}}}
+  {const n=eduInst(p,S.stage);if(!n&&S.stage>=2&&p.d.edu>0&&eduPaid(p,S.stage))L(p,`งวด กยศ. ช่วงนี้จ่ายครบแล้ว (จ่ายเอง ${fmt(eduPaid(p,S.stage))})`,0);if(n){const pd=Math.min(n,Math.max(0,p.cash));if(pd){p.cash-=pd;p.d.edu-=pd;L(p,'ผ่อน กยศ. งวดขั้นต่ำ',-pd)}const sh=n-pd;if(sh>0){const f=r100(sh*.05);p.d.edu+=f;happy(p,-1,'ค้างชำระ กยศ. '+fmt(sh)+' เสียเบี้ยปรับ '+fmt(f)+' (เพิ่มเป็นหนี้)')}}}
   DK.forEach(k=>{if(p.d[k]>0){const x=Math.round(p.d[k]*DEBT[k].r);p.d[k]+=x;L(p,`ดอกเบี้ย${DEBT[k].n} ${pc(DEBT[k].r)} (+${fmt(x)} เป็นหนี้)`,0)}});
   p.it.forEach(x=>{const d=Math.round(x.v*ITEMS[x.t].dep);if(d){x.v-=d;L(p,`${ITEMS[x.t].n} มูลค่า${d>0?'ลด':'เพิ่ม'} ${fmt(Math.abs(d))}`,0)}});
   if(adv()){gain(p,Math.round(p.cash*.02),'ดอกเบี้ยออมทรัพย์ 2%');if(p.fd.on){const x=Math.round(fdBal(p)*.05);p.fd.i+=x;L(p,`ดอกเบี้ยฝากประจำ 5% (+${fmt(x)})`,0)}}});S.done[5]=true})},
